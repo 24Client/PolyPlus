@@ -409,6 +409,15 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var showChatEmoji = true
 
+    //? if = 1.8.9 {
+    /*@JvmStatic
+    @Switch(
+        title = "Toggle F3 on Key Release",
+        description = "Toggles the F3 debug screen when releasing F3 instead of pressing it, so combos such as F3+B or F3+H do not open the debug overlay.",
+    )
+    var f3OnKeyRelease = true
+    *///?}
+
     @JvmStatic
     @Switch(
         title = "Disable Narrator While Muted",
