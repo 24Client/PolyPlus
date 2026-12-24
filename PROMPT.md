@@ -8,4 +8,5 @@ Requirements:
    - Slider: "Fade Out Duration" (0–1000 ms, defaulting to a matching fade-out length).
 3. Wire both sliders so they disable/grey out in the UI when "Pause Menu Animations" is off, and ensure setting a duration to 0 ms (or disabling animations) cleanly skips the animation without getting stuck mid-fade or breaking pause menu button clicks/Escape-to-close.
 4. Also add easy-win screen open animation controls under Screens (OneClient) if clean and self-contained.
-5. Verify with the 1.8.9 Ornithe Gradle build.
+5. In `ChattingButtonRow` and `EmojiChatPicker`, dynamically read `ChatButtons.globalButtonSize()` from Chatting (when present) so the chat Emoji Picker button scales, aligns, and renders its emoji glyph cleanly alongside Chatting's scaled Search/global chat bar buttons, and skip filling the button background when the resolved RGBA alpha is 0.
+6. Verify with the 1.8.9 Ornithe Gradle build.

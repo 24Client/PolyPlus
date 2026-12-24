@@ -56,7 +56,7 @@ class EmojiChatPicker {
         columns = ((inputWidth - PADDING * 2 - SCROLLBAR) / CELL).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
         val boxTop = inputY - CHAT_BOX_INSET
         val slot = ChattingButtonRow.slot()
-        buttonSize = if (slot != null) ChattingButtonRow.SIZE else BUTTON
+        buttonSize = slot?.size ?: BUTTON
         buttonX = (slot?.x ?: (inputX + inputWidth - BUTTON - GAP)).coerceAtLeast(0)
         buttonY = (slot?.y ?: (boxTop - GAP - BUTTON)).coerceAtLeast(0)
         panelX = inputX.coerceAtMost(buttonX + buttonSize - panelWidth()).coerceAtLeast(0)
@@ -182,12 +182,15 @@ class EmojiChatPicker {
         buttonHovered = hovered
         val highlighted = hovered || isOpen
         val chatting = ChattingButtonRow.background(highlighted)
-        graphics.fill(buttonX, buttonY, buttonX + buttonSize, buttonY + buttonSize, chatting ?: background())
+        val fillColor = chatting ?: background()
+        if ((fillColor ushr 24) != 0) {
+            graphics.fill(buttonX, buttonY, buttonX + buttonSize, buttonY + buttonSize, fillColor)
+        }
         if (chatting == null && highlighted) {
             graphics.fill(buttonX, buttonY, buttonX + buttonSize, buttonY + buttonSize, HIGHLIGHT)
         }
         val glyph = buttonGlyph ?: defaultGlyph() ?: return
-        drawGlyph(graphics, font, glyph, buttonX, buttonY, buttonSize)
+        drawGlyph(graphics, font, glyph, buttonX, buttonY, buttonSize, scaleToFit = true)
     }
 
     private fun renderTooltip(graphics: PickerGraphics, font: Font) {
@@ -280,10 +283,22 @@ class EmojiChatPicker {
     }
 
     //? if > 1.8.9 {
-    private fun drawGlyph(graphics: PickerGraphics, font: Font, glyph: String, cellX: Int, cellY: Int, cell: Int = CELL) {
+    private fun drawGlyph(
+        graphics: PickerGraphics,
+        font: Font,
+        glyph: String,
+        cellX: Int,
+        cellY: Int,
+        cell: Int = CELL,
+        scaleToFit: Boolean = false,
+    ) {
         val component = EmojiFont.glyph(glyph, Style.EMPTY)
         val seq = component.visualOrderText
-        val scale = if (cell < CELL) (cell - GLYPH_INSET * 2).toFloat() / GLYPH else 1f
+        val scale = when {
+            cell == CELL -> 1f
+            scaleToFit || cell < CELL -> (cell - GLYPH_INSET * 2).toFloat() / GLYPH
+            else -> 1f
+        }
         if (scale == 1f) {
             val width = font.width(component)
             drawText(graphics, font, seq, cellX + (cell - width) / 2, cellY + (cell - GLYPH + 1) / 2, -1)
@@ -321,9 +336,21 @@ class EmojiChatPicker {
     }
 
     //?} else {
-    /*private fun drawGlyph(graphics: PickerGraphics, font: Font, glyph: String, cellX: Int, cellY: Int, cell: Int = CELL) {
+    /*private fun drawGlyph(
+        graphics: PickerGraphics,
+        font: Font,
+        glyph: String,
+        cellX: Int,
+        cellY: Int,
+        cell: Int = CELL,
+        scaleToFit: Boolean = false,
+    ) {
         val text = EmojiFont.legacyChar(glyph)
-        val scale = if (cell < CELL) (cell - GLYPH_INSET * 2).toFloat() / GLYPH else 1f
+        val scale = when {
+            cell == CELL -> 1f
+            scaleToFit || cell < CELL -> (cell - GLYPH_INSET * 2).toFloat() / GLYPH
+            else -> 1f
+        }
         if (scale == 1f) {
             drawString(graphics, font, text, cellX + (cell - font.width(text) + 1) / 2, cellY + (cell - GLYPH + 1) / 2, -1)
             return

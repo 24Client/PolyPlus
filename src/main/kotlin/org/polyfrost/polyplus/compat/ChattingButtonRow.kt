@@ -6,12 +6,11 @@ import java.lang.reflect.Method
 
 internal object ChattingButtonRow {
 
-    const val SIZE = 9
+    const val SIZE = 12
 
-    private const val STEP = SIZE + 2
-    private const val RIGHT_MARGIN = 12
-    private const val ROW_BOTTOM_MARGIN = 26
-    private const val ROW_Y_OFFSET = 2
+    private const val GAP = 2
+    private const val RIGHT_EDGE = 2
+    private const val BOTTOM_EDGE = 14
 
     private val GLOBAL_BUTTON_TOGGLES = listOf("getChatScreenshot", "getChatDeleteHistory", "getChatSearch")
 
@@ -20,13 +19,16 @@ internal object ChattingButtonRow {
     private var api: Api? =
         if (Mods.chatting) runCatching { Api() }.getOrNull() else null
 
-    data class Slot(val x: Int, val y: Int)
+    data class Slot(val x: Int, val y: Int, val size: Int = SIZE)
 
     fun slot(): Slot? = guarded {
         val window = Minecraft.getInstance().window
+        val size = it.buttonSize()
+        val step = size + GAP
         Slot(
-            x = window.guiScaledWidth - RIGHT_MARGIN - it.buttonCount() * STEP,
-            y = window.guiScaledHeight - ROW_BOTTOM_MARGIN + ROW_Y_OFFSET,
+            x = window.guiScaledWidth - RIGHT_EDGE - size - it.buttonCount() * step,
+            y = window.guiScaledHeight - BOTTOM_EDGE - size,
+            size = size,
         )
     }
 
@@ -48,6 +50,7 @@ internal object ChattingButtonRow {
         private val hoveredBackground: Method
         private val argb: Method
         private val buttonCount: Method?
+        private val buttonSize: Method?
         private val buttonToggles: List<Method>
 
         init {
@@ -56,14 +59,19 @@ internal object ChattingButtonRow {
             background = configClass.getMethod("getChatButtonBackgroundColor")
             hoveredBackground = configClass.getMethod("getChatButtonHoveredBackgroundColor")
             argb = background.returnType.getMethod("getArgb")
-            buttonCount = runCatching {
-                Class.forName("org.polyfrost.chatting.chat.ChatButtons").getMethod("globalButtonCount")
+            val buttonsClass = runCatching {
+                Class.forName("org.polyfrost.chatting.chat.ChatButtons")
             }.getOrNull()
+            buttonCount = buttonsClass?.let { runCatching { it.getMethod("globalButtonCount") }.getOrNull() }
+            buttonSize = buttonsClass?.let { runCatching { it.getMethod("globalButtonSize") }.getOrNull() }
             buttonToggles = if (buttonCount != null) emptyList() else GLOBAL_BUTTON_TOGGLES.map(configClass::getMethod)
         }
 
         fun buttonCount(): Int =
             buttonCount?.let { it.invoke(null) as Int } ?: buttonToggles.count { it.invoke(config) == true }
+
+        fun buttonSize(): Int =
+            (buttonSize?.let { it.invoke(null) as Int } ?: SIZE).coerceAtLeast(6)
 
         fun background(hovered: Boolean): Int =
             argb.invoke((if (hovered) hoveredBackground else background).invoke(config)) as Int
