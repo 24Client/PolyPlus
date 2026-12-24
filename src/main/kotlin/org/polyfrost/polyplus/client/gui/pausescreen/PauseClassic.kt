@@ -78,7 +78,7 @@ private fun classicLayout(entries: List<PauseEntry>): ClassicLayout {
 @Composable
 internal fun BoxScope.ClassicScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
     val animate = rememberLive { PolyPlusPauseConfig.classicOpenAnimation }
-    val reveal = (if (animate) rememberReveal() else 1f) * (1f - away)
+    val reveal = rememberReveal(screen, animateOpen = animate) * (1f - away)
     val rise = if (Motion.reduced) 0f else (1f - reveal) * CLASSIC_RISE
     val widgetsUp = rememberLive { PolyPlusPauseConfig.classicWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
     val place = rememberPlace()

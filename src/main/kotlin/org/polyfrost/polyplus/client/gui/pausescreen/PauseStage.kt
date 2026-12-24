@@ -249,12 +249,22 @@ object PauseStage {
         moveFrom = amount
         moveTo = target
         moveElapsed = 0f
-        moveTime = max(GLIDE_TIME * abs(target - amount), MIN_GLIDE)
+        val configuredSeconds = (if (target >= moveFrom) PolyPlusPauseConfig.effectiveFadeInMillis() else PolyPlusPauseConfig.effectiveFadeOutMillis()) / 1000f
+        if (configuredSeconds <= 0f) {
+            moveTime = 0f
+            amount = target
+        } else {
+            moveTime = max(configuredSeconds * abs(target - amount), min(MIN_GLIDE, configuredSeconds))
+        }
     }
 
     private fun advance(dt: Float) {
         if (cut) {
             amount = if (phase == Phase.STAGED && seconds >= CURTAIN_SECONDS) 1f else 0f
+            return
+        }
+        if (moveTime <= 0f) {
+            amount = moveTo
             return
         }
         moveElapsed += dt
@@ -281,7 +291,7 @@ object PauseStage {
             fresh = true
             lastNanos = System.nanoTime()
             motion = PausePlatform.motionScale().coerceIn(0f, 1f)
-            cut = !PolyPlusPauseConfig.spotlightCameraPan && (motion < REDUCED_MOTION || Motion.reduced)
+            cut = PolyPlusPauseConfig.effectiveFadeInMillis() > 0f && !PolyPlusPauseConfig.spotlightCameraPan && (motion < REDUCED_MOTION || Motion.reduced)
             slack.snap(0.0)
             parallaxX.snap(0.0)
             parallaxY.snap(0.0)
@@ -297,9 +307,11 @@ object PauseStage {
         return true
     }
 
+    internal fun beginClose() = release()
+
     private fun release() {
         if (phase != Phase.STAGED) return
-        if (cut || !posed || amount <= 0f) {
+        if (PolyPlusPauseConfig.effectiveFadeOutMillis() <= 0f || cut || !posed || amount <= 0f) {
             finish()
             return
         }

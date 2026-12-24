@@ -37,7 +37,9 @@ import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.design.ui.components.Switch
+import kotlin.math.roundToInt
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipBox
@@ -84,6 +86,16 @@ private fun choicesOf(prop: Property<*>): List<Choice>? {
 
 private fun isSwitch(prop: Property<*>): Boolean =
     prop.type == Boolean::class.javaPrimitiveType || prop.type == Boolean::class.javaObjectType
+
+private class SliderSpec(val min: Float, val max: Float, val step: Float)
+
+private fun sliderSpecOf(prop: Property<*>): SliderSpec? {
+    val min = prop.getMetadata<Number>("min")?.toFloat() ?: return null
+    val max = prop.getMetadata<Number>("max")?.toFloat() ?: return null
+    if (max <= min) return null
+    val step = prop.getMetadata<Number>("step")?.toFloat()?.coerceAtLeast(0f) ?: 0f
+    return SliderSpec(min, max, step)
+}
 
 private fun pauseOptionSections(): List<OptionSection> {
     val sections = LinkedHashMap<String, MutableList<Property<*>>>()
@@ -238,13 +250,33 @@ private fun ConfigOptionRow(prop: Property<*>) {
     val display = rememberDisplay(prop)
     if (display == Property.Display.HIDDEN) return
     val description = prop.description?.toString()?.takeIf { it.isNotBlank() }
-    OptionLine(
-        prop,
-        prop.getTitle()?.toString() ?: prop.getID(),
-        description,
-        if (prop.getMetadata<Any>("dependencyNames") != null) NESTED_INDENT else 0.dp,
-        display != Property.Display.DISABLED,
-    )
+    val title = prop.getTitle()?.toString() ?: prop.getID()
+    val indent = if (prop.getMetadata<Any>("dependencyNames") != null) NESTED_INDENT else 0.dp
+    val enabled = display != Property.Display.DISABLED
+    val slider = remember(prop) { sliderSpecOf(prop) }
+    if (slider != null) {
+        OptionSlider(prop, title, description, slider, indent, enabled)
+        return
+    }
+    OptionLine(prop, title, description, indent, enabled)
+}
+
+@Composable
+private fun OptionSlider(prop: Property<*>, title: String, tooltip: String?, spec: SliderSpec, indent: Dp, enabled: Boolean) {
+    val state = rememberValue(prop)
+    val current = (state.value as? Number)?.toFloat() ?: spec.min
+    TooltipBox(tooltip, Modifier.fillMaxWidth().padding(start = ROW_PADDING + indent, end = ROW_PADDING, top = 2.dp, bottom = 4.dp)) {
+        Slider(
+            value = current.coerceIn(spec.min, spec.max),
+            onValueChange = { prop.assign(it, state) },
+            modifier = Modifier.fillMaxWidth(),
+            range = spec.min..spec.max,
+            step = spec.step,
+            enabled = enabled,
+            label = title,
+            valueText = { "${it.roundToInt()} ms" },
+        )
+    }
 }
 
 @Composable

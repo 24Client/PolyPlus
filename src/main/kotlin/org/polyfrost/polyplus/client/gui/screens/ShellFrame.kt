@@ -84,8 +84,8 @@ import org.polyfrost.polyplus.client.gui.usableScale
 import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.max
+import kotlin.math.roundToInt
 
-private const val REVEAL_MILLIS = 220
 private const val REVEAL_LIFT = 12f
 private const val MODAL_GROW = 0.04f
 private const val WORLD_DIM = 0.45f
@@ -249,9 +249,11 @@ private fun ModalViewport(content: @Composable BoxScope.() -> Unit) {
 
 @Composable
 private fun rememberReveal(): Float {
+    val duration = PolyPlusScreensConfig.effectiveFadeInMillis().roundToInt()
+    if (duration <= 0) return 1f
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    val reveal by animateFloatAsState(if (shown) 1f else 0f, fadeSpec(tween(REVEAL_MILLIS, easing = FastOutSlowInEasing)))
+    val reveal by animateFloatAsState(if (shown) 1f else 0f, fadeSpec(tween(duration, easing = FastOutSlowInEasing)))
     return reveal
 }
 

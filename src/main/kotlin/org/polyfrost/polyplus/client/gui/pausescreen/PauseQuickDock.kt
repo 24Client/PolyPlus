@@ -85,7 +85,7 @@ private fun guiScale(): Int {
 
 @Composable
 internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
-    val reveal = rememberReveal() * (1f - away)
+    val reveal = rememberReveal(screen) * (1f - away)
     val rise = if (Motion.reduced) 0f else (1f - reveal) * RISE_PIXELS
     val place = rememberPlace()
     val state = rememberPauseState()

@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client
 
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
+import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.polyplus.PolyPlusConstants
 
@@ -58,13 +59,35 @@ object PolyPlusScreensConfig : Config(
     //?}
     var modernOptionsLayout = true
 
+    @JvmStatic
+    @Switch(
+        title = "Screen Animations",
+        description = "Animates OneClient screens when opening. Turn this off to open instantaneously.",
+        subcategory = "Animations",
+    )
+    var screenAnimations = true
+
+    @JvmStatic
+    @Slider(
+        title = "Fade In Duration",
+        description = "How long OneClient screens take to fade in, in milliseconds.",
+        min = 0f,
+        max = 1000f,
+        step = 10f,
+        subcategory = "Animations",
+    )
+    var screenFadeInDuration = 220f
+
     @JvmStatic @Include
     var onboardingAsked = false
 
     @JvmStatic @Include
     var vanillaHintShows = 0
 
+    fun effectiveFadeInMillis(): Float = if (screenAnimations) screenFadeInDuration.coerceAtLeast(0f) else 0f
+
     init {
         preload()
+        addDependency("screenFadeInDuration", "screenAnimations")
     }
 }

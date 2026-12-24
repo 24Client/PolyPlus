@@ -1,0 +1,11 @@
+Goal: Add pause menu animation customization (and simple easy-win OneClient screen animation controls) to PolyPlus (OneClient) for Minecraft 1.8.9 (Ornithe).
+
+Requirements:
+1. Locate where the OneClient Pause Menu screen defines its open/close/fade/slide/blur/camera animation timings.
+2. Add OneConfig settings inside the Pause Screen (OneClient) config under an Animations subcategory:
+   - Toggle: "Pause Menu Animations" (boolean, default `true`) — when disabled, the pause menu opens and closes instantaneously with zero fade/transition delay.
+   - Slider: "Fade In Duration" (0–1000 ms, defaulting to the existing hardcoded fade-in length).
+   - Slider: "Fade Out Duration" (0–1000 ms, defaulting to a matching fade-out length).
+3. Wire both sliders so they disable/grey out in the UI when "Pause Menu Animations" is off, and ensure setting a duration to 0 ms (or disabling animations) cleanly skips the animation without getting stuck mid-fade or breaking pause menu button clicks/Escape-to-close.
+4. Also add easy-win screen open animation controls under Screens (OneClient) if clean and self-contained.
+5. Verify with the 1.8.9 Ornithe Gradle build.

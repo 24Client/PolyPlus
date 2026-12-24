@@ -93,7 +93,7 @@ private enum class PauseNavTab { Game, Wardrobe, Social }
 
 @Composable
 internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
-    val reveal = rememberReveal()
+    val reveal = rememberReveal(screen)
     val place = rememberPlace()
     val state = rememberPauseState()
     LobbyDarkChrome {

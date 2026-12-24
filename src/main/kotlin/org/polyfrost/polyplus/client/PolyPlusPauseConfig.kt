@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
+import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.gui.pausescreen.FocusPauseStyle
@@ -140,6 +141,36 @@ object PolyPlusPauseConfig : Config(
     )
     var cursorOnQuit = false
 
+    @JvmStatic
+    @Switch(
+        title = "Pause Menu Animations",
+        description = "Animates the pause menu when opening and closing. Turn this off to open and close instantaneously.",
+        subcategory = "Animations",
+    )
+    var pauseMenuAnimations = true
+
+    @JvmStatic
+    @Slider(
+        title = "Fade In Duration",
+        description = "How long the pause menu takes to fade in, in milliseconds.",
+        min = 0f,
+        max = 1000f,
+        step = 10f,
+        subcategory = "Animations",
+    )
+    var pauseFadeInDuration = 160f
+
+    @JvmStatic
+    @Slider(
+        title = "Fade Out Duration",
+        description = "How long the pause menu takes to fade out when resuming, in milliseconds.",
+        min = 0f,
+        max = 1000f,
+        step = 10f,
+        subcategory = "Animations",
+    )
+    var pauseFadeOutDuration = 160f
+
     @JvmStatic @Include
     var pauseRecordingWidget = true
 
@@ -163,10 +194,17 @@ object PolyPlusPauseConfig : Config(
         addDependency("compactPauseMenuPanel", "vanillaPausePlayerPanel", true)
         hideIf("pauseVignette") { !isStepBack(pauseScreenStyle) && !isStepBack(focusLossPauseStyle.style ?: pauseScreenStyle) }
         hideIf("classicOpenAnimation") { !uses(PauseScreenStyle.CLASSIC) }
+        addDependency("classicOpenAnimation", "pauseMenuAnimations")
+        addDependency("pauseFadeInDuration", "pauseMenuAnimations")
+        addDependency("pauseFadeOutDuration", "pauseMenuAnimations")
         hideIf("classicWidgetCorner") { !uses(PauseScreenStyle.CLASSIC) }
         hideIf("compactWidgetCorner") { !uses(PauseScreenStyle.COMPACT) }
         hideIf("pauseMediaInMenu") { !SystemMedia.supported() }
     }
+
+    fun effectiveFadeInMillis(): Float = if (pauseMenuAnimations) pauseFadeInDuration.coerceAtLeast(0f) else 0f
+
+    fun effectiveFadeOutMillis(): Float = if (pauseMenuAnimations) pauseFadeOutDuration.coerceAtLeast(0f) else 0f
 
     private fun uses(style: PauseScreenStyle): Boolean = pauseScreenStyle == style || focusLossPauseStyle.style == style
 

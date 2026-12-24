@@ -18,6 +18,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.host.BackStack
 import org.polyfrost.design.ui.components.ProvidePopupSounds
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
@@ -75,6 +76,13 @@ class OneClientPauseScreen(
     internal var resumeBounds = Rect.Zero
     private var resumeArmed = false
     private var resumed = false
+    private var openedNanos = 0L
+    internal var closing by mutableStateOf(false)
+        private set
+    private var closingStartNanos = 0L
+    private var closingDurationNanos = 0f
+    private var closingStartAlpha = 1f
+    internal var currentVisibility = 1f
     private var quitPinned = false
     private var quitTarget: Offset? = null
     private var quitCoords: LayoutCoordinates? = null
@@ -83,18 +91,22 @@ class OneClientPauseScreen(
     private fun overResume(): Boolean = resumeBounds.contains(pointerPosition())
 
     private fun armResume() {
-        resumeArmed = !moreOpen && !customizeOpen && !settingsOpen && overResume()
+        resumeArmed = !closing && !moreOpen && !customizeOpen && !settingsOpen && overResume()
     }
 
     private fun resumeOnRelease() {
         val armed = resumeArmed
         resumeArmed = false
-        if (armed && !moreOpen && !customizeOpen && !settingsOpen && overResume()) resume()
+        if (armed && !closing && !moreOpen && !customizeOpen && !settingsOpen && overResume()) resume()
     }
 
     override fun init() {
+        if (openedNanos == 0L) openedNanos = System.nanoTime()
         super.init()
         resumed = false
+        closing = false
+        closingStartNanos = 0L
+        closingDurationNanos = 0f
         capture.sync(width, height)
         if (!decided || staged) {
             decided = true
@@ -136,11 +148,32 @@ class OneClientPauseScreen(
 
     override val blurBackground: Boolean get() = (stepBack || classic) && !staged && super.blurBackground
 
+    override fun blurAlpha(): Float {
+        if (!blurBackground || OneConfigPrefs.reduceTransparency) return 0f
+        if (closing) return closeProgress()
+        val fadeInMs = PolyPlusPauseConfig.effectiveFadeInMillis()
+        if (fadeInMs <= 0f || !OneConfigPrefs.animationsEnabled) return 1f
+        val start = openedNanos.takeIf { it > 0L } ?: return 0f
+        return ((System.nanoTime() - start) / (fadeInMs * 1_000_000f)).coerceIn(0f, 1f)
+    }
+
+    internal fun closeProgress(): Float {
+        if (!closing) return 1f
+        val duration = closingDurationNanos
+        if (duration <= 0f) return 0f
+        val elapsed = (System.nanoTime() - closingStartNanos).coerceAtLeast(0L)
+        return (closingStartAlpha * (1f - elapsed / duration)).coerceIn(0f, 1f)
+    }
+
     override val dimBackground: Boolean get() = false
 
     internal fun resyncMenu() = capture.sync(width, height)
 
     private fun keepUp() {
+        if (closing && closeProgress() <= 0f) {
+            finishResume()
+            return
+        }
         followQuit()
         if (capture.width != width || capture.height != height) capture.sync(width, height)
         capture.refresh()
@@ -170,6 +203,10 @@ class OneClientPauseScreen(
     //?}
 
     override fun tick() {
+        if (closing && closeProgress() <= 0f) {
+            finishResume()
+            return
+        }
         super.tick()
         capture.tick()
     }
@@ -177,7 +214,7 @@ class OneClientPauseScreen(
     //? if > 1.8.9 {
     override fun isPauseScreen(): Boolean = vanilla.isPauseScreen
 
-    override fun onClose() = closeIfCurrent()
+    override fun onClose() = resume()
     //?} else {
     /*override fun isPauseScreen(): Boolean = true
     *///?}
@@ -217,16 +254,26 @@ class OneClientPauseScreen(
     *///?}
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
-        if (key == InputConstants.KEY_ESCAPE && BackStack.closeTop()) return true
-        if (key == InputConstants.KEY_ESCAPE && moreOpen) {
+        if (key != InputConstants.KEY_ESCAPE) return false
+        if (closing) {
+            finishResume()
+            return true
+        }
+        if (BackStack.closeTop()) return true
+        if (moreOpen) {
             moreOpen = false
             return true
         }
-        if (key == InputConstants.KEY_ESCAPE && settingsOpen) {
+        if (customizeOpen) {
+            closeCustomize()
+            return true
+        }
+        if (settingsOpen) {
             closeGameSettings()
             return true
         }
-        return false
+        resume()
+        return true
     }
 
     internal fun openGameSettings() {
@@ -241,7 +288,30 @@ class OneClientPauseScreen(
 
     internal fun resume() {
         if (resumed) return
+        if (closing) {
+            finishResume()
+            return
+        }
+        val fadeOutMs = PolyPlusPauseConfig.effectiveFadeOutMillis()
+        if (fadeOutMs <= 0f) {
+            finishResume()
+            return
+        }
+        moreOpen = false
+        customizeOpen = false
+        settingsOpen = false
+        closingStartAlpha = currentVisibility.coerceIn(0.01f, 1f)
+        closingDurationNanos = fadeOutMs * 1_000_000f * closingStartAlpha
+        closingStartNanos = System.nanoTime()
+        closing = true
+        if (staged) PauseStage.beginClose()
+    }
+
+    private fun finishResume() {
+        if (resumed) return
         resumed = true
+        closing = false
+        if (ClientPlatform.currentScreen() !== this) return
         val entry = capture.entry(PauseSlot.RESUME)
         if (entry != null) entry.press() else closeIfCurrent()
     }

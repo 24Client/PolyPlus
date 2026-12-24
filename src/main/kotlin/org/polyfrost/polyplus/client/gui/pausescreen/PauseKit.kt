@@ -104,7 +104,10 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.screens.settings.PauseSettingsLayer
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import org.polyfrost.polyplus.client.PolyPlusPauseConfig
+import kotlin.math.roundToInt
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherHooks
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHost
@@ -117,12 +120,11 @@ import org.polyfrost.polyplus.client.gui.usableScale
 import org.polyfrost.polyplus.client.gui.usableSize
 
 private const val MIN_SCALE = 0.72f
-private const val SETTINGS_MILLIS = 240
 private const val COMPACT_WIDTH = 1300f
 private const val OPAQUE_FLOOR = 0.94f
 private const val DANGER_REST_TINT = 0.1f
 private const val DANGER_HOVER_TINT = 0.2f
-private const val MENU_REVEAL_NANOS = 160_000_000f
+private const val NANOS_PER_MILLI = 1_000_000f
 private val MOD_LOGO_SIZE = 16.dp
 private val MENU_ICON_SIZE = 18.dp
 private val MORE_MENU_WIDTH = 300.dp
@@ -144,11 +146,26 @@ internal fun <T> rememberLive(read: () -> T): T {
 }
 
 @Composable
-internal fun rememberReveal(): Float {
+internal fun rememberReveal(screen: OneClientPauseScreen, animateOpen: Boolean = true): Float {
     val frame by rememberFrame()
     var start by remember { mutableLongStateOf(0L) }
     if (start == 0L && frame != 0L) start = frame
-    return if (start == 0L) 0f else ((frame - start) / MENU_REVEAL_NANOS).coerceIn(0f, 1f)
+    val value = if (screen.closing) {
+        // Recompose each frame while closing, measuring with System.nanoTime() to match closingStartNanos.
+        frame
+        screen.closeProgress()
+    } else {
+        val fadeInMs = if (animateOpen) PolyPlusPauseConfig.effectiveFadeInMillis() else 0f
+        if (fadeInMs <= 0f) {
+            1f
+        } else if (start == 0L) {
+            0f
+        } else {
+            ((frame - start) / (fadeInMs * NANOS_PER_MILLI)).coerceIn(0f, 1f)
+        }
+    }
+    screen.currentVisibility = value
+    return value
 }
 
 @Composable
@@ -180,7 +197,11 @@ internal fun PauseRoot(screen: OneClientPauseScreen) {
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize()) {
                 val narrow = widthPx / scale < COMPACT_WIDTH
-                val away by animateFloatAsState(if (screen.settingsOpen) 1f else 0f, fadeSpec(tween(SETTINGS_MILLIS, easing = FastOutSlowInEasing)))
+                val settingsMillis = (if (screen.settingsOpen) PolyPlusPauseConfig.effectiveFadeInMillis() else PolyPlusPauseConfig.effectiveFadeOutMillis()).roundToInt()
+                val away by animateFloatAsState(
+                    if (screen.settingsOpen) 1f else 0f,
+                    if (settingsMillis <= 0) snap() else fadeSpec(tween(settingsMillis, easing = FastOutSlowInEasing)),
+                )
                 when {
                     screen.stepBack -> StepBackScreen(screen, narrow, away)
                     screen.classic -> ClassicScreen(screen, narrow, away)
