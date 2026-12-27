@@ -409,6 +409,13 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var showChatEmoji = true
 
+    @JvmStatic
+    @Switch(
+        title = "Emoji Button Shadow",
+        description = "Draw a drop shadow behind the chat emoji picker button.",
+    )
+    var emojiButtonShadow = true
+
     //? if = 1.8.9 {
     /*@JvmStatic
     @Switch(
@@ -863,6 +870,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
             false
         }
 
+        hideIf("emojiButtonShadow") { !showChatEmoji }
         hideIf("voiceLinuxRtc") { !EosRtcSupport.isLinux }
         hideIf("voiceAnnounceJoins") { !VoiceAnnouncer.SUPPORTED }
 

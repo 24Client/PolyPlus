@@ -29,6 +29,9 @@ object EmojiFont {
     //? if > 1.8.9 {
     fun glyph(codepoint: String, base: Style): Component =
         Component.literal(codepoint).setStyle(apply(base).withColor(0xFFFFFF))
+
+    fun shadowGlyph(codepoint: String, base: Style): Component =
+        Component.literal(codepoint).setStyle(apply(base).withColor(0x000000))
     //?} else {
     /*private val ATLAS: Identifier = Identifier.fromNamespaceAndPath("polyplus", "textures/emoji/emoji_0.png")
     private const val LEGACY_BASE = 0xF100
@@ -59,13 +62,44 @@ object EmojiFont {
     }
 
     @JvmStatic
+    fun drawLegacyShadow(index: Int, x: Float, y: Float, alpha: Float) {
+        val u = (index % 32) / 32f
+        val v = (index / 32) / 24f
+        val blendWasEnabled = GL11.glIsEnabled(GL11.GL_BLEND)
+        GlStateManager.enableBlend()
+        GlStateManager.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO)
+        GlStateManager.enableAlphaTest()
+        drawLegacyQuad(ATLAS, x, y - 1, x + 9, y + 8, u, v, u + 1 / 32f, v + 1 / 24f, 0f, 0f, 0f, alpha * 0.85f)
+        if (!blendWasEnabled) GlStateManager.disableBlend()
+    }
+
+    @JvmStatic
     fun drawLegacyQuad(texture: Identifier, x0: Float, y0: Float, x1: Float, y1: Float, u0: Float, v0: Float, u1: Float, v1: Float, alpha: Float) {
+        drawLegacyQuad(texture, x0, y0, x1, y1, u0, v0, u1, v1, 1f, 1f, 1f, alpha)
+    }
+
+    @JvmStatic
+    fun drawLegacyQuad(
+        texture: Identifier,
+        x0: Float,
+        y0: Float,
+        x1: Float,
+        y1: Float,
+        u0: Float,
+        v0: Float,
+        u1: Float,
+        v1: Float,
+        r: Float,
+        g: Float,
+        b: Float,
+        alpha: Float,
+    ) {
         // restored afterwards so Argentum don't flush their glyphs with the atlas bound
         val previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
         Minecraft.getInstance().textureManager.bind(texture)
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR)
         GL11.glGetFloatv(GL11.GL_CURRENT_COLOR, colorBuffer)
-        GL11.glColor4f(1f, 1f, 1f, alpha)
+        GL11.glColor4f(r, g, b, alpha)
         GL11.glBegin(GL11.GL_TRIANGLE_STRIP)
         GL11.glTexCoord2f(u0, v0); GL11.glVertex3f(x0, y0, 0f)
         GL11.glTexCoord2f(u0, v1); GL11.glVertex3f(x0, y1, 0f)

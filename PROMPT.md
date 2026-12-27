@@ -10,4 +10,5 @@ Requirements:
 4. Also add easy-win screen open animation controls under Screens (OneClient) if clean and self-contained.
 5. In `ChattingButtonRow` and `EmojiChatPicker`, dynamically read `ChatButtons.globalButtonSize()` from Chatting (when present) so the chat Emoji Picker button scales, aligns, and renders its emoji glyph cleanly alongside Chatting's scaled Search/global chat bar buttons, and skip filling the button background when the resolved RGBA alpha is 0.
 6. Add a 1.8.9 `Toggle F3 on Key Release` switch in `PolyPlusConfig` (default `true`) and wire `DebugKeyToggle` into `MixinMinecraft.tick()` so pressing F3 combos (such as `F3+B`, `F3+H`, `F3+A`, `F3+T`, `F3+D`, `F3+F`, `F3+P`, `F3+S`, `F3+G`, `F3+C`) does not open the F3 debug screen, while plain F3 / Shift+F3 / Alt+F3 taps toggle cleanly on key release (respecting PolyPlus's Custom F3 keybind).
-7. Verify with the 1.8.9 Ornithe Gradle build.
+7. Add an `Emoji Button Shadow` switch in `PolyPlusConfig` (default `true`, hidden when `Chat Emoji` is disabled) and draw a silhouette drop shadow behind the chat Emoji Picker button icon (scaling proportionally with the button size).
+8. Verify with the 1.8.9 Ornithe Gradle build.

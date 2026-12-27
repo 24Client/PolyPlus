@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.render.InputConstants
 import org.polyfrost.polyplus.compat.ChattingButtonRow
 import java.util.function.Consumer
@@ -190,7 +191,7 @@ class EmojiChatPicker {
             graphics.fill(buttonX, buttonY, buttonX + buttonSize, buttonY + buttonSize, HIGHLIGHT)
         }
         val glyph = buttonGlyph ?: defaultGlyph() ?: return
-        drawGlyph(graphics, font, glyph, buttonX, buttonY, buttonSize, scaleToFit = true)
+        drawGlyph(graphics, font, glyph, buttonX, buttonY, buttonSize, scaleToFit = true, shadow = PolyPlusConfig.emojiButtonShadow)
     }
 
     private fun renderTooltip(graphics: PickerGraphics, font: Font) {
@@ -291,9 +292,11 @@ class EmojiChatPicker {
         cellY: Int,
         cell: Int = CELL,
         scaleToFit: Boolean = false,
+        shadow: Boolean = false,
     ) {
         val component = EmojiFont.glyph(glyph, Style.EMPTY)
         val seq = component.visualOrderText
+        val shadowSeq = if (shadow) EmojiFont.shadowGlyph(glyph, Style.EMPTY).visualOrderText else null
         val scale = when {
             cell == CELL -> 1f
             scaleToFit || cell < CELL -> (cell - GLYPH_INSET * 2).toFloat() / GLYPH
@@ -301,7 +304,10 @@ class EmojiChatPicker {
         }
         if (scale == 1f) {
             val width = font.width(component)
-            drawText(graphics, font, seq, cellX + (cell - width) / 2, cellY + (cell - GLYPH + 1) / 2, -1)
+            val gx = cellX + (cell - width) / 2
+            val gy = cellY + (cell - GLYPH + 1) / 2
+            if (shadowSeq != null) drawText(graphics, font, shadowSeq, gx + 1, gy + 1, SHADOW_COLOR, dropShadow = false)
+            drawText(graphics, font, seq, gx, gy, -1, dropShadow = false)
             return
         }
         val inset = (cell - GLYPH * scale) / 2f
@@ -312,13 +318,15 @@ class EmojiChatPicker {
         pose.pushMatrix()
         pose.translate(x, y)
         pose.scale(scale, scale)
-        drawText(graphics, font, seq, 0, 0, -1)
+        if (shadowSeq != null) drawText(graphics, font, shadowSeq, 1, 1, SHADOW_COLOR, dropShadow = false)
+        drawText(graphics, font, seq, 0, 0, -1, dropShadow = false)
         pose.popMatrix()
         //?} else {
         /*pose.pushPose()
         pose.translate(x.toDouble(), y.toDouble(), 0.0)
         pose.scale(scale, scale, 1f)
-        drawText(graphics, font, seq, 0, 0, -1)
+        if (shadowSeq != null) drawText(graphics, font, shadowSeq, 1, 1, SHADOW_COLOR, dropShadow = false)
+        drawText(graphics, font, seq, 0, 0, -1, dropShadow = false)
         pose.popPose()
         *///?}
     }
@@ -327,11 +335,11 @@ class EmojiChatPicker {
         drawText(graphics, font, Component.literal(text).visualOrderText, x, y, color)
     }
 
-    private fun drawText(graphics: PickerGraphics, font: Font, seq: FormattedCharSequence, x: Int, y: Int, color: Int) {
+    private fun drawText(graphics: PickerGraphics, font: Font, seq: FormattedCharSequence, x: Int, y: Int, color: Int, dropShadow: Boolean = true) {
         //? if >= 26.1 {
-        graphics.text(font, seq, x, y, color)
+        graphics.text(font, seq, x, y, color, dropShadow)
         //?} else {
-        /*graphics.drawString(font, seq, x, y, color)
+        /*graphics.drawString(font, seq, x, y, color, dropShadow)
         *///?}
     }
 
@@ -344,21 +352,27 @@ class EmojiChatPicker {
         cellY: Int,
         cell: Int = CELL,
         scaleToFit: Boolean = false,
+        shadow: Boolean = false,
     ) {
         val text = EmojiFont.legacyChar(glyph)
+        val shadowIndex = if (shadow) EmojiRegistry.atlasIndex(glyph) else -1
         val scale = when {
             cell == CELL -> 1f
             scaleToFit || cell < CELL -> (cell - GLYPH_INSET * 2).toFloat() / GLYPH
             else -> 1f
         }
         if (scale == 1f) {
-            drawString(graphics, font, text, cellX + (cell - font.width(text) + 1) / 2, cellY + (cell - GLYPH + 1) / 2, -1)
+            val gx = cellX + (cell - font.width(text) + 1) / 2
+            val gy = cellY + (cell - GLYPH + 1) / 2
+            if (shadowIndex >= 0) EmojiFont.drawLegacyShadow(shadowIndex, gx + 1f, gy + 1f, 1f)
+            drawString(graphics, font, text, gx, gy, -1)
             return
         }
         val inset = (cell - GLYPH * scale) / 2f
         GlStateManager.pushMatrix()
         GlStateManager.translatef(cellX + inset, cellY + inset + GLYPH_RISE * scale, 0f)
         GlStateManager.scalef(scale, scale, 1f)
+        if (shadowIndex >= 0) EmojiFont.drawLegacyShadow(shadowIndex, 1f, 1f, 1f)
         drawString(graphics, font, text, 0, 0, -1)
         GlStateManager.popMatrix()
     }
@@ -435,6 +449,7 @@ class EmojiChatPicker {
         const val EMPTY_LABEL = "no emoji"
         const val NO_MATCH = "no matches"
         const val CHAT_BACKGROUND = 0x80000000.toInt()
+        const val SHADOW_COLOR = 0xD8000000.toInt()
         const val HIGHLIGHT = 0x40FFFFFF
         const val SELECTION = 0x28FFFFFF
         const val TEXT_COLOR = 0xFFFFFFFF.toInt()
