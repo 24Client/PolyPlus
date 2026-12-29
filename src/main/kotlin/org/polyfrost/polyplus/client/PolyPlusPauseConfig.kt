@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.Property.Display
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -143,6 +144,22 @@ object PolyPlusPauseConfig : Config(
 
     @JvmStatic
     @Switch(
+        title = "Pause on Unfocus",
+        description = "Pauses the game when the window loses focus.",
+        subcategory = "Menu",
+    )
+    var pauseOnUnfocus = true
+
+    @JvmStatic
+    @Switch(
+        title = "Pause on Unfocus in Singleplayer",
+        description = "Still pauses when the window loses focus in singleplayer worlds.",
+        subcategory = "Menu",
+    )
+    var pauseOnUnfocusInSingleplayer = true
+
+    @JvmStatic
+    @Switch(
         title = "Pause Menu Animations",
         description = "Animates the pause menu when opening and closing. Turn this off to open and close instantaneously.",
         subcategory = "Animations",
@@ -200,6 +217,9 @@ object PolyPlusPauseConfig : Config(
         hideIf("classicWidgetCorner") { !uses(PauseScreenStyle.CLASSIC) }
         hideIf("compactWidgetCorner") { !uses(PauseScreenStyle.COMPACT) }
         hideIf("pauseMediaInMenu") { !SystemMedia.supported() }
+        addDependency("pauseOnUnfocusInSingleplayer", "Pause on Unfocus") {
+            if (pauseOnUnfocus) Display.DISABLED else Display.SHOWN
+        }
     }
 
     fun effectiveFadeInMillis(): Float = if (pauseMenuAnimations) pauseFadeInDuration.coerceAtLeast(0f) else 0f

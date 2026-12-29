@@ -14,10 +14,16 @@ import net.minecraft.client.renderer.GameRenderer;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 //?} else {
-/*import java.nio.FloatBuffer;
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import java.nio.FloatBuffer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.objectweb.asm.Opcodes;
+import org.polyfrost.polyplus.client.PolyPlusPauseConfig;
+import org.polyfrost.polyplus.client.features.PauseOnUnfocusLogic;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
@@ -55,7 +61,10 @@ public class MixinPauseRenderer {
         polyplus$bobNormal.lerp(last.normal(), keep, last.normal());
     }
     //?} else {
-    /*@Unique
+    /*@Shadow
+    private Minecraft minecraft;
+
+    @Unique
     private static final FloatBuffer polyplus$bobBefore = BufferUtils.createFloatBuffer(16);
 
     @Unique
@@ -64,6 +73,29 @@ public class MixinPauseRenderer {
     @Inject(method = "render(FJ)V", at = @At("HEAD"))
     private void polyplus$stepPauseStage(float tickDelta, long startTime, CallbackInfo ci) {
         PauseStage.frame();
+    }
+
+    @ModifyExpressionValue(
+        method = "render(FJ)V",
+        at = @At(
+            value = "FIELD",
+            target = "Lnet/minecraft/client/Options;pauseOnUnfocus:Z",
+            opcode = Opcodes.GETFIELD
+        )
+    )
+    private boolean polyplus$shouldPauseOnUnfocus(boolean original) {
+        boolean isLocalSingleplayer = this.minecraft.hasSingleplayerServer()
+            && (this.minecraft.getSingleplayerServer() == null || !this.minecraft.getSingleplayerServer().isPublished());
+        return PauseOnUnfocusLogic.shouldPauseOnUnfocus(
+            PolyPlusPauseConfig.getPauseOnUnfocus(),
+            PolyPlusPauseConfig.getPauseOnUnfocusInSingleplayer(),
+            isLocalSingleplayer
+        );
+    }
+
+    @ModifyExpressionValue(method = "render(FJ)V", at = @At(value = "CONSTANT", args = "longValue=500"))
+    private long polyplus$instantUnfocusPause(long delayMillis) {
+        return -1L;
     }
 
     @Inject(method = {"applyHurtCam", "applyViewBobbing"}, at = @At("HEAD"))
